@@ -44,8 +44,7 @@ async def lifespan(app: FastAPI):
         serverSelectionTimeoutMS=5000,
         connectTimeoutMS=5000,
         socketTimeoutMS=5000,
-        tlsAllowInvalidCertificates=True,
-        tlsInsecure=True
+        tlsAllowInvalidCertificates=True
     )
     
     await init_beanie(database=client.coaching_db,
