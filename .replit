@@ -5,6 +5,7 @@ hidden = [".pythonlibs"]
 
 [nix]
 channel = "stable-24_05"
+packages = ["libxcrypt"]
 
 [deployment]
 run = ["uvicorn", "main:app", "--host", "0.0.0.0"]
@@ -15,6 +16,7 @@ localPort = 8000
 externalPort = 80
 
 [workflows]
+runButton = "Start Application"
 
 [[workflows.workflow]]
 name = "Install Frontend Dependencies"
@@ -45,6 +47,24 @@ args = "uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
 
 [[workflows.workflow]]
 name = "Start Backend"
+author = 43807453
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
+
+[[workflows.workflow]]
+name = "Start Application"
+author = 43807453
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
+
+[[workflows.workflow]]
+name = "Start Application"
 author = 43807453
 mode = "sequential"
 
