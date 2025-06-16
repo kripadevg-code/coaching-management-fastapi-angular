@@ -31,7 +31,9 @@ websocket_manager = WebSocketManager()
 async def lifespan(app: FastAPI):
     # Initialize MongoDB
     import os
-    mongodb_url = os.getenv("MONGODB_URL", "mongodb://localhost:27017")
+    mongodb_url = os.getenv("MONGODB_URL")
+    if not mongodb_url:
+        raise ValueError("MONGODB_URL environment variable is required")
     client = AsyncIOMotorClient(mongodb_url)
     await init_beanie(
         database=client.coaching_db,
