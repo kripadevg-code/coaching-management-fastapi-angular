@@ -33,7 +33,7 @@ async def lifespan(app: FastAPI):
     import os
     mongodb_url = os.getenv(
         "MONGODB_URL",
-        "mongodb+srv://kripadevg:hanTZ123@coaching.5ueiamh.mongodb.net/coaching_db?retryWrites=true&w=majority&ssl=true&tlsAllowInvalidCertificates=true"
+        "mongodb+srv://kripadevg:hanTZ123@coaching.5ueiamh.mongodb.net/coaching_db?retryWrites=true&w=majority&ssl=true&tlsAllowInvalidCertificates=true&authSource=admin"
     )
     if not mongodb_url:
         raise ValueError("MONGODB_URL environment variable is required")
@@ -41,10 +41,14 @@ async def lifespan(app: FastAPI):
     # Add SSL settings for Replit environment
     client = AsyncIOMotorClient(
         mongodb_url,
-        serverSelectionTimeoutMS=5000,
-        connectTimeoutMS=5000,
-        socketTimeoutMS=5000,
-        tlsAllowInvalidCertificates=True
+        serverSelectionTimeoutMS=30000,
+        connectTimeoutMS=30000,
+        socketTimeoutMS=30000,
+        maxPoolSize=10,
+        ssl=True,
+        ssl_cert_reqs=None,
+        tlsAllowInvalidCertificates=True,
+        tlsInsecure=True
     )
     
     await init_beanie(database=client.coaching_db,
