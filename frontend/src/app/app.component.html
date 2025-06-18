@@ -1,0 +1,197 @@
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <app-sidebar 
+    (menuItemClick)="onMenuItemClick($event)">
+  </app-sidebar>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Header -->
+    <app-header 
+      (sidebarToggle)="onSidebarToggle()"
+      (themeChange)="onThemeChange($event)">
+    </app-header>
+
+    <!-- Dashboard Content -->
+    <div class="dashboard-content" *ngIf="currentView === 'dashboard'">
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <div 
+          *ngFor="let stat of statCards" 
+          class="stat-card"
+          [class]="stat.color"
+        >
+          <div class="stat-icon">
+            <img [src]="'assets/icons/' + stat.icon + '.svg'" [alt]="stat.title">
+          </div>
+          <div class="stat-info">
+            <h3>{{ stat.value }}</h3>
+            <p>{{ stat.title }}</p>
+          </div>
+          <div class="stat-change" [class]="stat.changeType">
+            {{ stat.change }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Content Grid -->
+      <div class="content-grid">
+        <!-- Recent Students -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Recent Students</h3>
+            <button class="btn btn-primary" (click)="onQuickAction('add-student')">
+              Add Student
+            </button>
+          </div>
+          <div class="card-body">
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Status</th>
+                    <th>Enrolled</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let student of recentStudents">
+                    <td>
+                      <div class="user-info">
+                        <img [src]="student.avatar" [alt]="student.name">
+                        <div class="user-details">
+                          <span class="user-name">{{ student.name }}</span>
+                          <span class="user-email">{{ student.email }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{{ student.course }}</td>
+                    <td>
+                      <span [class]="getStatusClass(student.status)">
+                        {{ student.status | titlecase }}
+                      </span>
+                    </td>
+                    <td>{{ student.enrolledDate | date:'short' }}</td>
+                    <td>
+                      <div class="action-buttons">
+                        <button 
+                          class="btn-icon edit" 
+                          (click)="editStudent(student)"
+                          title="Edit Student"
+                        >
+                          ✏️
+                        </button>
+                        <button 
+                          class="btn-icon delete" 
+                          (click)="deleteStudent(student)"
+                          title="Delete Student"
+                        >
+                          🗑️
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Performance Chart -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Performance Overview</h3>
+            <select class="select-filter">
+              <option>Last 7 days</option>
+              <option>Last 30 days</option>
+              <option>Last 3 months</option>
+              <option>Last year</option>
+            </select>
+          </div>
+          <div class="card-body">
+            <div class="chart-placeholder">
+              <div class="chart-bars">
+                <div 
+                  *ngFor="let data of chartData" 
+                  class="bar" 
+                  [style.height.%]="data.value"
+                  [title]="data.day + ': ' + data.value + '%'"
+                ></div>
+              </div>
+              <div class="chart-labels">
+                <span *ngFor="let data of chartData">{{ data.day }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Quick Actions</h3>
+          </div>
+          <div class="card-body">
+            <div class="quick-actions">
+              <button 
+                *ngFor="let action of quickActions"
+                class="action-btn"
+                [class]="action.color"
+                (click)="onQuickAction(action.action)"
+              >
+                <span class="action-icon">
+                  <img [src]="'assets/icons/' + action.icon + '.svg'" [alt]="action.label">
+                </span>
+                <span>{{ action.label }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Activities -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Recent Activities</h3>
+            <button class="btn btn-outline">View All</button>
+          </div>
+          <div class="card-body">
+            <div class="activity-list">
+              <div 
+                *ngFor="let activity of recentActivities" 
+                class="activity-item"
+              >
+                <div class="activity-icon" [class]="activity.type">
+                  {{ activity.icon }}
+                </div>
+                <div class="activity-content">
+                  <p>{{ activity.message }}</p>
+                  <span class="activity-time">{{ activity.time }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Students View -->
+    <app-student-list *ngIf="currentView === 'students'"></app-student-list>
+
+    <!-- Coaches View -->
+    <app-coach-list *ngIf="currentView === 'coaches'"></app-coach-list>
+
+    <!-- Other Views Placeholder -->
+    <div class="view-placeholder" *ngIf="currentView !== 'dashboard' && currentView !== 'students' && currentView !== 'coaches'">
+      <div class="placeholder-content">
+        <h2>{{ currentView | titlecase }} Module</h2>
+        <p>This module is ready for API integration. Implement your {{ currentView }} functionality here.</p>
+        <div class="placeholder-actions">
+          <button class="btn btn-primary">Add New {{ currentView | titlecase }}</button>
+          <button class="btn btn-outline">Import Data</button>
+          <button class="btn btn-outline">Export Data</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>

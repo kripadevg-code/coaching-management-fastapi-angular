@@ -1,4 +1,3 @@
-
 from beanie import Document
 from pydantic import BaseModel
 from typing import Optional
@@ -6,7 +5,7 @@ from datetime import datetime
 
 class Student(Document):
     user_id: str
-    student_id: str
+    student_id: str  # always required in DB
     date_of_birth: datetime
     phone: str
     address: str
@@ -30,7 +29,7 @@ class StudentEnrollment(Document):
 
 class StudentCreate(BaseModel):
     user_id: str
-    student_id: str
+    student_id: Optional[str] = None
     date_of_birth: datetime
     phone: str
     address: str

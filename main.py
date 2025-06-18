@@ -16,14 +16,13 @@ from dotenv import load_dotenv
 
 # Import all models and routes
 from models.user import User
-from models.coaching_center import CoachingCenter
 from models.course import Course, Batch
 from models.student import Student, StudentEnrollment
 from models.teacher import Teacher
 from models.attendance import Attendance
 from models.exam import Exam, ExamResult
 from models.fee import FeeStructure, Invoice, Payment
-from routes import auth, coaching_centers, courses, students, teachers, attendance, exams, fees
+from routes import auth, courses, students, teachers, attendance, exams, fees, batches, enrollments, dashboard
 from websocket_manager import WebSocketManager
 
 # WebSocket manager instance
@@ -47,7 +46,7 @@ async def lifespan(app: FastAPI):
     
     await init_beanie(database=client.coaching_db,
                       document_models=[
-                          User, CoachingCenter, Course, Batch, Student,
+                          User, Course, Batch, Student,
                           StudentEnrollment, Teacher, Attendance, Exam,
                           ExamResult, FeeStructure, Invoice, Payment
                       ])
@@ -77,17 +76,17 @@ app.add_middleware(
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
-app.include_router(coaching_centers.router,
-                   prefix="/api/coaching-centers",
-                   tags=["Coaching Centers"])
 app.include_router(courses.router, prefix="/api/courses", tags=["Courses"])
+app.include_router(batches.router, prefix="/api/batches", tags=["Batches"])
 app.include_router(students.router, prefix="/api/students", tags=["Students"])
+app.include_router(enrollments.router, prefix="/api/enrollments", tags=["Enrollments"])
 app.include_router(teachers.router, prefix="/api/teachers", tags=["Teachers"])
 app.include_router(attendance.router,
                    prefix="/api/attendance",
                    tags=["Attendance"])
 app.include_router(exams.router, prefix="/api/exams", tags=["Exams"])
 app.include_router(fees.router, prefix="/api/fees", tags=["Fees"])
+app.include_router(dashboard.router, prefix="/api/dashboard", tags=["Dashboard"])
 
 @app.get("/")
 async def root():
@@ -148,7 +147,6 @@ async def api_root():
             "students": "/api/students", 
             "teachers": "/api/teachers",
             "courses": "/api/courses",
-            "coaching_centers": "/api/coaching-centers",
             "attendance": "/api/attendance",
             "exams": "/api/exams",
             "fees": "/api/fees",

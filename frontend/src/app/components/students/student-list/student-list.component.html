@@ -1,0 +1,357 @@
+<div class="student-module">
+  <!-- Header -->
+  <div class="module-header">
+    <div class="header-content">
+      <h1>Student Management</h1>
+      <p>Manage student information, enrollment, and academic progress</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="exportData()">
+        📊 Export Data
+      </button>
+      <button class="btn btn-primary" (click)="openModal('add')">
+        ➕ Add Student
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="search-bar">
+      <input
+        type="text"
+        placeholder="Search students..."
+        [(ngModel)]="searchTerm"
+        (input)="applyFilters()"
+        class="search-input"
+      >
+    </div>
+    <div class="filter-controls">
+      <select [(ngModel)]="selectedStatus" (change)="applyFilters()" class="filter-select">
+        <option value="all">All Status</option>
+        <option value="active">Active</option>
+        <option value="pending">Pending</option>
+        <option value="inactive">Inactive</option>
+      </select>
+      <select [(ngModel)]="selectedCourse" (change)="applyFilters()" class="filter-select">
+        <option value="all">All Courses</option>
+        <option *ngFor="let course of courses" [value]="course">{{ course }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">👥</div>
+      <div class="stat-info">
+        <h3>{{ students.length }}</h3>
+        <p>Total Students</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-info">
+        <h3>{{ (students | filter: { status: 'active' }).length }}</h3>
+        <p>Active Students</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-info">
+        <h3>{{ (students | filter: { status: 'pending' }).length }}</h3>
+        <p>Pending Approval</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">💰</div>
+      <div class="stat-info">
+        <h3>{{ getPendingFeesDisplay() }}</h3>
+        <p>Pending Fees</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Students Table -->
+  <div class="table-container">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Course</th>
+          <th>Status</th>
+          <th>Performance</th>
+          <th>Fees</th>
+          <th>Enrolled</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let student of getPaginatedStudents()">
+          <td>
+            <div class="user-info">
+              <img [src]="student.avatar || 'https://via.placeholder.com/40'" [alt]="student.name">
+              <div class="user-details">
+                <span class="user-name">{{ student.name }}</span>
+                <span class="user-email">{{ student.email }}</span>
+              </div>
+            </div>
+          </td>
+          <td>{{ student.course }}</td>
+          <td>
+            <select 
+              [value]="student.status" 
+              (change)="updateStatus(student, $event)"
+              [class]="getStatusClass(student.status)"
+            >
+              <option value="active">Active</option>
+              <option value="pending">Pending</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </td>
+          <td>
+            <div class="performance-indicator">
+              <div class="performance-bar">
+                <div 
+                  class="performance-fill" 
+                  [style.width.%]="student.performance?.overall || 0"
+                  [class]="getPerformanceColor(student.performance?.overall || 0)"
+                ></div>
+              </div>
+              <span>{{ student.performance?.overall || 0 }}%</span>
+            </div>
+          </td>
+          <td>
+            <div class="fees-info">
+              <span class="fees-paid">₹{{ student.fees?.paid || 0 }}</span>
+              <span class="fees-pending" *ngIf="student.fees?.pending">
+                / ₹{{ student.fees.pending }} pending
+              </span>
+            </div>
+          </td>
+          <td>{{ student.enrolledDate | date:'dd/MM/yyyy' }}</td>
+          <td>
+            <div class="action-buttons">
+              <button 
+                class="btn-icon view" 
+                (click)="openModal('view', student)"
+                title="View Details"
+              >
+                👁️
+              </button>
+              <button 
+                class="btn-icon edit" 
+                (click)="openModal('edit', student)"
+                title="Edit Student"
+              >
+                ✏️
+              </button>
+              <button 
+                class="btn-icon delete" 
+                (click)="confirmDelete(student)"
+                title="Delete Student"
+              >
+                🗑️
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" *ngIf="totalPages > 1">
+    <button 
+      class="pagination-btn" 
+      (click)="previousPage()" 
+      [disabled]="currentPage === 1"
+    >
+      Previous
+    </button>
+
+    <div class="pagination-numbers">
+      <button 
+        *ngFor="let page of [].constructor(totalPages); let i = index"
+        class="pagination-number"
+        [class.active]="currentPage === i + 1"
+        (click)="goToPage(i + 1)"
+      >
+        {{ i + 1 }}
+      </button>
+    </div>
+
+    <button 
+      class="pagination-btn" 
+      (click)="nextPage()" 
+      [disabled]="currentPage === totalPages"
+    >
+      Next
+    </button>
+  </div>
+</div>
+
+<!-- Student Modal -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>
+        {{ modalMode === 'add' ? 'Add New Student' : 
+           modalMode === 'edit' ? 'Edit Student' : 'Student Details' }}
+      </h2>
+      <button class="modal-close" (click)="closeModal()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <form class="student-form" *ngIf="modalMode !== 'view'">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name *</label>
+            <input type="text" [(ngModel)]="studentForm.name" name="name" required>
+          </div>
+          <div class="form-group">
+            <label>Email *</label>
+            <input type="email" [(ngModel)]="studentForm.email" name="email" required>
+          </div>
+          <div class="form-group">
+            <label>Phone *</label>
+            <input type="tel" [(ngModel)]="studentForm.phone" name="phone" required>
+          </div>
+          <div class="form-group">
+            <label>Date of Birth</label>
+            <input type="date" [(ngModel)]="studentForm.dateOfBirth" name="dateOfBirth">
+          </div>
+          <div class="form-group">
+            <label>Course *</label>
+            <select [(ngModel)]="studentForm.course" name="course" required>
+              <option value="">Select Course</option>
+              <option *ngFor="let course of courses" [value]="course">{{ course }}</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select [(ngModel)]="studentForm.status" name="status">
+              <option value="pending">Pending</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+          <div class="form-group full-width">
+            <label>Address</label>
+            <textarea [(ngModel)]="studentForm.address" name="address" rows="3"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Parent/Guardian Name</label>
+            <input type="text" [(ngModel)]="studentForm.parentName" name="parentName">
+          </div>
+          <div class="form-group">
+            <label>Parent Phone</label>
+            <input type="tel" [(ngModel)]="studentForm.parentPhone" name="parentPhone">
+          </div>
+          <div class="form-group">
+            <label>Emergency Contact</label>
+            <input type="tel" [(ngModel)]="studentForm.emergencyContact" name="emergencyContact">
+          </div>
+        </div>
+      </form>
+
+      <!-- View Mode -->
+      <div class="student-details" *ngIf="modalMode === 'view' && selectedStudent">
+        <div class="detail-section">
+          <h3>Personal Information</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <label>Name:</label>
+              <span>{{ selectedStudent.name }}</span>
+            </div>
+            <div class="detail-item">
+              <label>Email:</label>
+              <span>{{ selectedStudent.email }}</span>
+            </div>
+            <div class="detail-item">
+              <label>Phone:</label>
+              <span>{{ selectedStudent.phone }}</span>
+            </div>
+            <div class="detail-item">
+              <label>Date of Birth:</label>
+              <span>{{ selectedStudent.dateOfBirth | date:'dd/MM/yyyy' }}</span>
+            </div>
+            <div class="detail-item">
+              <label>Address:</label>
+              <span>{{ selectedStudent.address }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3>Academic Information</h3>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <label>Course:</label>
+              <span>{{ selectedStudent.course }}</span>
+            </div>
+            <div class="detail-item">
+              <label>Status:</label>
+              <span [class]="getStatusClass(selectedStudent.status)">{{ selectedStudent.status | titlecase }}</span>
+            </div>
+            <div class="detail-item">
+              <label>Enrolled Date:</label>
+              <span>{{ selectedStudent.enrolledDate | date:'dd/MM/yyyy' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section" *ngIf="selectedStudent.performance">
+          <h3>Performance</h3>
+          <div class="performance-details">
+            <div class="performance-item">
+              <label>Attendance:</label>
+              <div class="performance-bar">
+                <div class="performance-fill" [style.width.%]="selectedStudent.performance.attendance"></div>
+              </div>
+              <span>{{ selectedStudent.performance.attendance }}%</span>
+            </div>
+            <div class="performance-item">
+              <label>Tests:</label>
+              <div class="performance-bar">
+                <div class="performance-fill" [style.width.%]="selectedStudent.performance.tests"></div>
+              </div>
+              <span>{{ selectedStudent.performance.tests }}%</span>
+            </div>
+            <div class="performance-item">
+              <label>Assignments:</label>
+              <div class="performance-bar">
+                <div class="performance-fill" [style.width.%]="selectedStudent.performance.assignments"></div>
+              </div>
+              <span>{{ selectedStudent.performance.assignments }}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer" *ngIf="modalMode !== 'view'">
+      <button class="btn btn-outline" (click)="closeModal()">Cancel</button>
+      <button class="btn btn-primary" (click)="saveStudent()">
+        {{ modalMode === 'add' ? 'Add Student' : 'Update Student' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal-overlay" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
+  <div class="modal-content small" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Confirm Delete</h2>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to delete <strong>{{ studentToDelete?.name }}</strong>?</p>
+      <p class="warning-text">This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" (click)="cancelDelete()">Cancel</button>
+      <button class="btn btn-danger" (click)="deleteStudent()">Delete</button>
+    </div>
+  </div>
+</div>

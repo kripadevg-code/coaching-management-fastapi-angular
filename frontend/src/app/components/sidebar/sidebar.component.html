@@ -1,0 +1,44 @@
+
+<aside class="sidebar" [class.collapsed]="isCollapsed">
+  <div class="sidebar-header">
+    <div class="logo">
+      <h2>CoachHub</h2>
+      <span class="version">Admin Panel</span>
+    </div>
+    <button class="collapse-btn" (click)="toggleSidebar()">
+      <img src="assets/icons/menu.svg" alt="Toggle">
+    </button>
+  </div>
+
+  <nav class="sidebar-nav">
+    <ul class="nav-list">
+      <li 
+        *ngFor="let item of menuItems" 
+        class="nav-item"
+        [class.active]="item.id === activeMenuItem"
+      >
+        <a 
+          href="#" 
+          class="nav-link"
+          (click)="onMenuItemClick(item); $event.preventDefault()"
+        >
+          <div class="nav-icon">
+            <img [src]="'assets/icons/' + item.icon + '.svg'" [alt]="item.label">
+          </div>
+          <span class="nav-label">{{ item.label }}</span>
+          <span *ngIf="item.badge" class="nav-badge">{{ item.badge }}</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-profile">
+      <img src="https://via.placeholder.com/40" alt="User" class="profile-avatar">
+      <div class="profile-info">
+        <span class="profile-name">John Doe</span>
+        <span class="profile-role">Administrator</span>
+      </div>
+    </div>
+  </div>
+</aside>
