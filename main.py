@@ -1,10 +1,18 @@
-from fastapi import FastAPI,  WebSocket, WebSocketDisconnect
+from fastapi import FastAPI,  WebSocket, WebSocketDisconnect, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from motor.motor_asyncio import AsyncIOMotorClient
 from beanie import init_beanie
-from datetime import datetime 
+from datetime import datetime, timedelta
 import json
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from pydantic import BaseModel
+from typing import Optional, List
+from jose import JWTError, jwt
+from passlib.context import CryptContext
+from bson import ObjectId
+import os
+from dotenv import load_dotenv
 
 # Import all models and routes
 from models.user import User
@@ -21,10 +29,11 @@ from websocket_manager import WebSocketManager
 # WebSocket manager instance
 websocket_manager = WebSocketManager()
 
+load_dotenv()
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize MongoDB
-    import os
     mongodb_url = os.getenv( "MONGODB_URL")
     if not mongodb_url:
         raise ValueError("MONGODB_URL environment variable is required")
@@ -52,9 +61,15 @@ app = FastAPI(title="Coaching Management System",
               lifespan=lifespan)
 
 # CORS middleware
+origins = [
+    "http://localhost:4200",
+    "http://0.0.0.0:4200",
+    "http://localhost",
+    "http://localhost:80"
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:4200", "http://0.0.0.0:4200"],
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -116,3 +131,28 @@ async def broadcast_notification(message: str,
     }
     await websocket_manager.broadcast(json.dumps(notification))
     return {"status": "broadcasted"}
+
+# Health check endpoint
+@app.get("/api/health")
+async def health_check():
+    return {"status": "healthy"}
+
+# Root API endpoint
+@app.get("/api")
+async def api_root():
+    return {
+        "message": "Coaching Management System API",
+        "version": "1.0.0",
+        "endpoints": {
+            "auth": "/api/auth",
+            "students": "/api/students", 
+            "teachers": "/api/teachers",
+            "courses": "/api/courses",
+            "coaching_centers": "/api/coaching-centers",
+            "attendance": "/api/attendance",
+            "exams": "/api/exams",
+            "fees": "/api/fees",
+            "health": "/api/health"
+        },
+        "docs": "/docs"
+    }

@@ -1,3 +1,5 @@
+version: "3.8"
+
 services:
   backend:
     build:
@@ -10,12 +12,57 @@ services:
     command: uvicorn main:app --reload --host 0.0.0.0
     env_file:
       - .env
+    environment:
+      - MONGODB_URL=mongodb://mongodb:27017/coaching_db
+      - JWT_SECRET=your-secret-key
+      - ENVIRONMENT=production
+    depends_on:
+      - mongodb
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   frontend:
     build:
       context: ./coaching-frontend
       dockerfile: Dockerfile.frontend
     ports:
-      - "4200:80"
+      - "4200:4200"
     volumes:
       - ./coaching-frontend:/app
+      - /app/node_modules
+    command: npm start -- --host 0.0.0.0 --poll 2000
+    environment:
+      - NODE_ENV=development
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - app-network
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:

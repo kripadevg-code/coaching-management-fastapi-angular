@@ -5,3 +5,4 @@ beanie
 email-validator
 python-jose
 passlib
+python-dotenv

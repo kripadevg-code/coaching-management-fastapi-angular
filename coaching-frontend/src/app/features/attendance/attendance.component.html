@@ -1,0 +1,34 @@
+<div class="flex justify-between items-center mb-6">
+  <h2 class="text-xl font-bold">Attendance</h2>
+  <button class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Mark Attendance</button>
+</div>
+<div class="overflow-x-auto bg-white rounded shadow">
+  <table class="min-w-full divide-y divide-gray-200">
+    <thead class="bg-gray-50">
+      <tr>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Student</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Batch</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Present</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Remarks</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-200">
+      <tr *ngFor="let record of attendanceRecords">
+        <td class="px-6 py-4 whitespace-nowrap">{{ record.student }}</td>
+        <td class="px-6 py-4 whitespace-nowrap">{{ record.batch }}</td>
+        <td class="px-6 py-4 whitespace-nowrap">{{ record.date }}</td>
+        <td class="px-6 py-4 whitespace-nowrap">{{ record.is_present ? 'Yes' : 'No' }}</td>
+        <td class="px-6 py-4 whitespace-nowrap">{{ record.remarks }}</td>
+        <td class="px-6 py-4 whitespace-nowrap">
+          <button class="text-blue-600 hover:underline mr-2">Edit</button>
+          <button class="text-red-600 hover:underline">Delete</button>
+        </td>
+      </tr>
+      <tr *ngIf="attendanceRecords.length === 0">
+        <td colspan="6" class="text-center py-4 text-gray-400">No attendance records found.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
