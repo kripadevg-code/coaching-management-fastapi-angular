@@ -1,37 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { StudentService } from '../../../services/student.service';
+import { StudentService, Student } from '../../../services/student.service';
 import { FilterPipe } from '../../../pipes/filter.pipe';
-
-export interface Student {
-  id: number;
-  name: string;
-  email: string;
-  phone: string;
-  avatar: string;
-  course: string;
-  status: 'active' | 'pending' | 'inactive';
-  enrolledDate: string;
-  dateOfBirth: string;
-  address: string;
-  parentName: string;
-  parentPhone: string;
-  emergencyContact: string;
-  fees: {
-    total: number;
-    paid: number;
-    pending: number;
-    dueDate: string;
-  };
-  performance: {
-    attendance: number;
-    tests: number;
-    assignments: number;
-    overall: number;
-  };
-  notes: string[];
-}
 
 @Component({
   selector: 'app-student-list',
@@ -45,39 +16,22 @@ export class StudentListComponent implements OnInit {
   filteredStudents: Student[] = [];
   searchTerm = '';
   selectedStatus = 'all';
-  selectedCourse = 'all';
-  currentPage = 1;
-  itemsPerPage = 10;
-  totalPages = 0;
   showModal = false;
   modalMode: 'add' | 'edit' | 'view' = 'add';
   selectedStudent: Student | null = null;
   showDeleteConfirm = false;
   studentToDelete: Student | null = null;
+  currentPage = 1;
+  itemsPerPage = 10;
+  totalPages = 0;
 
-  // Form data
-  studentForm: Partial<Student> = {
-    name: '',
-    email: '',
+  studentForm: any = {
+    user_id: '',
+    student_id: '',
     phone: '',
-    course: '',
-    status: 'pending',
-    dateOfBirth: '',
     address: '',
-    parentName: '',
-    parentPhone: '',
-    emergencyContact: '',
-    notes: []
+    coaching_center_id: ''
   };
-
-  courses = [
-    'JEE Preparation',
-    'NEET Coaching',
-    'CAT Preparation',
-    'UPSC Coaching',
-    'Class 10 Foundation',
-    'Class 12 Boards'
-  ];
 
   constructor(private studentService: StudentService) {}
 
@@ -93,27 +47,14 @@ export class StudentListComponent implements OnInit {
   }
 
   applyFilters(): void {
-    let filtered = [...this.students];
-
-    if (this.searchTerm) {
-      filtered = filtered.filter(student =>
-        student.name.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-        student.email.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-        student.phone.includes(this.searchTerm)
-      );
-    }
-
-    if (this.selectedStatus !== 'all') {
-      filtered = filtered.filter(student => student.status === this.selectedStatus);
-    }
-
-    if (this.selectedCourse !== 'all') {
-      filtered = filtered.filter(student => student.course === this.selectedCourse);
-    }
-
-    this.filteredStudents = filtered;
-    this.totalPages = Math.ceil(this.filteredStudents.length / this.itemsPerPage);
-    this.currentPage = 1;
+    const status = this.selectedStatus !== 'all' ? this.selectedStatus : undefined;
+    const search = this.searchTerm || undefined;
+    
+    this.studentService.getAllStudents(status, search).subscribe(students => {
+      this.filteredStudents = students;
+      this.totalPages = Math.ceil(this.filteredStudents.length / this.itemsPerPage);
+      this.currentPage = 1;
+    });
   }
 
   getPaginatedStudents(): Student[] {
@@ -124,12 +65,11 @@ export class StudentListComponent implements OnInit {
   openModal(mode: 'add' | 'edit' | 'view', student?: Student): void {
     this.modalMode = mode;
     this.showModal = true;
-    
-    if (mode === 'add') {
-      this.resetForm();
-    } else if (student) {
+    if (mode === 'edit' && student) {
       this.selectedStudent = student;
       this.studentForm = { ...student };
+    } else {
+      this.resetForm();
     }
   }
 
@@ -141,28 +81,22 @@ export class StudentListComponent implements OnInit {
 
   resetForm(): void {
     this.studentForm = {
-      name: '',
-      email: '',
+      user_id: '',
+      student_id: '',
       phone: '',
-      course: '',
-      status: 'pending',
-      dateOfBirth: '',
       address: '',
-      parentName: '',
-      parentPhone: '',
-      emergencyContact: '',
-      notes: []
+      coaching_center_id: ''
     };
   }
 
   saveStudent(): void {
     if (this.modalMode === 'add') {
-      this.studentService.addStudent(this.studentForm as Student).subscribe(() => {
+      this.studentService.addStudent(this.studentForm).subscribe(() => {
         this.loadStudents();
         this.closeModal();
       });
     } else if (this.modalMode === 'edit' && this.selectedStudent) {
-      this.studentService.updateStudent(this.selectedStudent.id, this.studentForm as Student).subscribe(() => {
+      this.studentService.updateStudent(this.selectedStudent.id, this.studentForm).subscribe(() => {
         this.loadStudents();
         this.closeModal();
       });
@@ -189,13 +123,12 @@ export class StudentListComponent implements OnInit {
     this.studentToDelete = null;
   }
 
-  updateStatus(student: Student, event: Event): void {
-    const target = event.target as HTMLSelectElement;
-    const newStatus = target.value;
-    const updatedStudent = { ...student, status: newStatus as 'active' | 'pending' | 'inactive' };
-    this.studentService.updateStudent(student.id, updatedStudent).subscribe(() => {
-      this.loadStudents();
-    });
+  getStatusClass(isActive: boolean): string {
+    return isActive ? 'status-badge status-active' : 'status-badge status-inactive';
+  }
+
+  getTotalEnrollments(): number {
+    return this.students.length;
   }
 
   exportData(): void {
@@ -204,23 +137,20 @@ export class StudentListComponent implements OnInit {
   }
 
   private convertToCSV(data: Student[]): string {
-    const headers = ['Name', 'Email', 'Phone', 'Course', 'Status', 'Enrolled Date', 'Parent Name', 'Parent Phone'];
+    const headers = ['Student ID', 'User ID', 'Phone', 'Address', 'Status'];
     const csvRows = [headers.join(',')];
-    
+
     data.forEach(student => {
       const row = [
-        student.name,
-        student.email,
+        student.student_id,
+        student.user_id,
         student.phone,
-        student.course,
-        student.status,
-        student.enrolledDate,
-        student.parentName,
-        student.parentPhone
+        student.address,
+        student.is_active ? 'Active' : 'Inactive'
       ];
       csvRows.push(row.join(','));
     });
-    
+
     return csvRows.join('\n');
   }
 
@@ -232,21 +162,6 @@ export class StudentListComponent implements OnInit {
     link.download = filename;
     link.click();
     window.URL.revokeObjectURL(url);
-  }
-
-  getStatusClass(status: string): string {
-    switch (status) {
-      case 'active': return 'status-active';
-      case 'pending': return 'status-pending';
-      case 'inactive': return 'status-inactive';
-      default: return '';
-    }
-  }
-
-  getPerformanceColor(score: number): string {
-    if (score >= 80) return 'success';
-    if (score >= 60) return 'warning';
-    return 'danger';
   }
 
   previousPage(): void {
@@ -263,10 +178,5 @@ export class StudentListComponent implements OnInit {
 
   goToPage(page: number): void {
     this.currentPage = page;
-  }
-
-  getPendingFeesDisplay(): string {
-    const totalPending = this.students.reduce((sum, s) => sum + (s.fees?.pending || 0), 0);
-    return '₹' + (totalPending / 1000).toFixed(1) + 'K';
   }
 }

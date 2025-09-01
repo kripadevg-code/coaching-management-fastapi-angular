@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from fastapi import HTTPException, status
 from typing import Optional
 
-SECRET_KEY = "your-secret-key-here-change-in-production"
+SECRET_KEY = "ASDGHRSFSGDSDGSFASDFGASDFGERT$%^YSSFD#$%^&*()_+"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 

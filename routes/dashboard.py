@@ -5,13 +5,13 @@ from models.teacher import Teacher
 from models.course import Course, Batch
 from models.attendance import Attendance
 from models.fee import Invoice, Payment
-from routes.auth import get_current_user
+from routes.auth import get_current_user, get_current_admin
 from datetime import datetime, timedelta
 
 router = APIRouter()
 
 @router.get("/stats")
-async def get_dashboard_stats(current_user: User = Depends(get_current_user)):
+async def get_dashboard_stats(current_user: User = Depends(get_current_admin)):
     """Get dashboard statistics"""
     
     # Count totals
@@ -21,10 +21,10 @@ async def get_dashboard_stats(current_user: User = Depends(get_current_user)):
     total_batches = await Batch.find().count()
     
     # Active counts
-    active_students = await Student.find(Student.coaching_center_id == current_user.coaching_center_id).count()
-    active_teachers = await Teacher.find(Teacher.coaching_center_id == current_user.coaching_center_id).count()
-    active_courses = await Course.find(Course.is_active == True).count()
-    active_batches = await Batch.find(Batch.is_active == True).count()
+    active_students = await Student.find().count()
+    active_teachers = await Teacher.find().count()
+    active_courses = await Course.find().count()
+    active_batches = await Batch.find().count()
     
     # Recent activity (last 30 days)
     thirty_days_ago = datetime.utcnow() - timedelta(days=30)
@@ -37,7 +37,8 @@ async def get_dashboard_stats(current_user: User = Depends(get_current_user)):
     seven_days_ago = datetime.utcnow() - timedelta(days=7)
     recent_attendance = await Attendance.find(Attendance.date >= seven_days_ago).count()
     present_attendance = await Attendance.find(
-        (Attendance.date >= seven_days_ago) & (Attendance.is_present == True)
+        Attendance.date >= seven_days_ago,
+        Attendance.is_present == True
     ).count()
     
     attendance_rate = (present_attendance / recent_attendance * 100) if recent_attendance > 0 else 0
@@ -83,7 +84,7 @@ async def get_dashboard_stats(current_user: User = Depends(get_current_user)):
     }
 
 @router.get("/recent-enrollments")
-async def get_recent_enrollments(current_user: User = Depends(get_current_user)):
+async def get_recent_enrollments(current_user: User = Depends(get_current_admin)):
     """Get recent student enrollments"""
     from models.student import StudentEnrollment
     
@@ -111,7 +112,7 @@ async def get_recent_enrollments(current_user: User = Depends(get_current_user))
     return enrollment_details
 
 @router.get("/upcoming-batches")
-async def get_upcoming_batches(current_user: User = Depends(get_current_user)):
+async def get_upcoming_batches(current_user: User = Depends(get_current_admin)):
     """Get upcoming batches starting in next 30 days"""
     thirty_days_from_now = datetime.utcnow() + timedelta(days=30)
     

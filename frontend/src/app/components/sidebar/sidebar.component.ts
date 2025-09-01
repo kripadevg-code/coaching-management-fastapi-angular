@@ -39,10 +39,10 @@ export class SidebarComponent {
       badge: 234
     },
     {
-      id: 'coaches',
-      label: 'Coaches',
+      id: 'teachers',
+      label: 'Teachers',
       icon: 'teacher',
-      route: '/coaches'
+      route: '/teachers'
     },
     {
       id: 'courses',

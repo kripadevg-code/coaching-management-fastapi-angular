@@ -3,7 +3,7 @@
   <div class="module-header">
     <div class="header-content">
       <h1>Student Management</h1>
-      <p>Manage student information, enrollment, and academic progress</p>
+      <p>Manage student enrollments and information</p>
     </div>
     <div class="header-actions">
       <button class="btn btn-outline" (click)="exportData()">
@@ -30,12 +30,7 @@
       <select [(ngModel)]="selectedStatus" (change)="applyFilters()" class="filter-select">
         <option value="all">All Status</option>
         <option value="active">Active</option>
-        <option value="pending">Pending</option>
         <option value="inactive">Inactive</option>
-      </select>
-      <select [(ngModel)]="selectedCourse" (change)="applyFilters()" class="filter-select">
-        <option value="all">All Courses</option>
-        <option *ngFor="let course of courses" [value]="course">{{ course }}</option>
       </select>
     </div>
   </div>
@@ -43,7 +38,7 @@
   <!-- Stats Cards -->
   <div class="stats-grid">
     <div class="stat-card">
-      <div class="stat-icon">👥</div>
+      <div class="stat-icon">👨‍🎓</div>
       <div class="stat-info">
         <h3>{{ students.length }}</h3>
         <p>Total Students</p>
@@ -52,22 +47,15 @@
     <div class="stat-card">
       <div class="stat-icon">✅</div>
       <div class="stat-info">
-        <h3>{{ (students | filter: { status: 'active' }).length }}</h3>
+        <h3>{{ students.filter(s => s.is_active).length }}</h3>
         <p>Active Students</p>
       </div>
     </div>
     <div class="stat-card">
-      <div class="stat-icon">⏳</div>
+      <div class="stat-icon">📚</div>
       <div class="stat-info">
-        <h3>{{ (students | filter: { status: 'pending' }).length }}</h3>
-        <p>Pending Approval</p>
-      </div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-icon">💰</div>
-      <div class="stat-info">
-        <h3>{{ getPendingFeesDisplay() }}</h3>
-        <p>Pending Fees</p>
+        <h3>{{ getTotalEnrollments() }}</h3>
+        <p>Total Enrollments</p>
       </div>
     </div>
   </div>
@@ -78,11 +66,9 @@
       <thead>
         <tr>
           <th>Student</th>
-          <th>Course</th>
+          <th>Phone</th>
+          <th>Address</th>
           <th>Status</th>
-          <th>Performance</th>
-          <th>Fees</th>
-          <th>Enrolled</th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -90,46 +76,20 @@
         <tr *ngFor="let student of getPaginatedStudents()">
           <td>
             <div class="user-info">
-              <img [src]="student.avatar || 'https://via.placeholder.com/40'" [alt]="student.name">
+              <img src="https://via.placeholder.com/40" [alt]="student.student_id">
               <div class="user-details">
-                <span class="user-name">{{ student.name }}</span>
-                <span class="user-email">{{ student.email }}</span>
+                <span class="user-name">{{ student.student_id }}</span>
+                <span class="user-email">{{ student.user_id }}</span>
               </div>
             </div>
           </td>
-          <td>{{ student.course }}</td>
+          <td>{{ student.phone }}</td>
+          <td>{{ student.address }}</td>
           <td>
-            <select 
-              [value]="student.status" 
-              (change)="updateStatus(student, $event)"
-              [class]="getStatusClass(student.status)"
-            >
-              <option value="active">Active</option>
-              <option value="pending">Pending</option>
-              <option value="inactive">Inactive</option>
-            </select>
+            <span [class]="getStatusClass(student.is_active)">
+              {{ student.is_active ? 'Active' : 'Inactive' }}
+            </span>
           </td>
-          <td>
-            <div class="performance-indicator">
-              <div class="performance-bar">
-                <div 
-                  class="performance-fill" 
-                  [style.width.%]="student.performance?.overall || 0"
-                  [class]="getPerformanceColor(student.performance?.overall || 0)"
-                ></div>
-              </div>
-              <span>{{ student.performance?.overall || 0 }}%</span>
-            </div>
-          </td>
-          <td>
-            <div class="fees-info">
-              <span class="fees-paid">₹{{ student.fees?.paid || 0 }}</span>
-              <span class="fees-pending" *ngIf="student.fees?.pending">
-                / ₹{{ student.fees.pending }} pending
-              </span>
-            </div>
-          </td>
-          <td>{{ student.enrolledDate | date:'dd/MM/yyyy' }}</td>
           <td>
             <div class="action-buttons">
               <button 
@@ -206,51 +166,24 @@
       <form class="student-form" *ngIf="modalMode !== 'view'">
         <div class="form-grid">
           <div class="form-group">
-            <label>Full Name *</label>
-            <input type="text" [(ngModel)]="studentForm.name" name="name" required>
+            <label>User ID *</label>
+            <input type="text" [(ngModel)]="studentForm.user_id" name="user_id" required>
           </div>
           <div class="form-group">
-            <label>Email *</label>
-            <input type="email" [(ngModel)]="studentForm.email" name="email" required>
+            <label>Student ID *</label>
+            <input type="text" [(ngModel)]="studentForm.student_id" name="student_id" required>
           </div>
           <div class="form-group">
             <label>Phone *</label>
             <input type="tel" [(ngModel)]="studentForm.phone" name="phone" required>
           </div>
           <div class="form-group">
-            <label>Date of Birth</label>
-            <input type="date" [(ngModel)]="studentForm.dateOfBirth" name="dateOfBirth">
+            <label>Address *</label>
+            <input type="text" [(ngModel)]="studentForm.address" name="address" required>
           </div>
           <div class="form-group">
-            <label>Course *</label>
-            <select [(ngModel)]="studentForm.course" name="course" required>
-              <option value="">Select Course</option>
-              <option *ngFor="let course of courses" [value]="course">{{ course }}</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Status</label>
-            <select [(ngModel)]="studentForm.status" name="status">
-              <option value="pending">Pending</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-          </div>
-          <div class="form-group full-width">
-            <label>Address</label>
-            <textarea [(ngModel)]="studentForm.address" name="address" rows="3"></textarea>
-          </div>
-          <div class="form-group">
-            <label>Parent/Guardian Name</label>
-            <input type="text" [(ngModel)]="studentForm.parentName" name="parentName">
-          </div>
-          <div class="form-group">
-            <label>Parent Phone</label>
-            <input type="tel" [(ngModel)]="studentForm.parentPhone" name="parentPhone">
-          </div>
-          <div class="form-group">
-            <label>Emergency Contact</label>
-            <input type="tel" [(ngModel)]="studentForm.emergencyContact" name="emergencyContact">
+            <label>Coaching Center ID</label>
+            <input type="text" [(ngModel)]="studentForm.coaching_center_id" name="coaching_center_id">
           </div>
         </div>
       </form>
@@ -258,72 +191,29 @@
       <!-- View Mode -->
       <div class="student-details" *ngIf="modalMode === 'view' && selectedStudent">
         <div class="detail-section">
-          <h3>Personal Information</h3>
+          <h3>Student Information</h3>
           <div class="detail-grid">
             <div class="detail-item">
-              <label>Name:</label>
-              <span>{{ selectedStudent.name }}</span>
+              <label>Student ID:</label>
+              <span>{{ selectedStudent.student_id }}</span>
             </div>
             <div class="detail-item">
-              <label>Email:</label>
-              <span>{{ selectedStudent.email }}</span>
+              <label>User ID:</label>
+              <span>{{ selectedStudent.user_id }}</span>
             </div>
             <div class="detail-item">
               <label>Phone:</label>
               <span>{{ selectedStudent.phone }}</span>
             </div>
             <div class="detail-item">
-              <label>Date of Birth:</label>
-              <span>{{ selectedStudent.dateOfBirth | date:'dd/MM/yyyy' }}</span>
-            </div>
-            <div class="detail-item">
               <label>Address:</label>
               <span>{{ selectedStudent.address }}</span>
             </div>
-          </div>
-        </div>
-
-        <div class="detail-section">
-          <h3>Academic Information</h3>
-          <div class="detail-grid">
-            <div class="detail-item">
-              <label>Course:</label>
-              <span>{{ selectedStudent.course }}</span>
-            </div>
             <div class="detail-item">
               <label>Status:</label>
-              <span [class]="getStatusClass(selectedStudent.status)">{{ selectedStudent.status | titlecase }}</span>
-            </div>
-            <div class="detail-item">
-              <label>Enrolled Date:</label>
-              <span>{{ selectedStudent.enrolledDate | date:'dd/MM/yyyy' }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="detail-section" *ngIf="selectedStudent.performance">
-          <h3>Performance</h3>
-          <div class="performance-details">
-            <div class="performance-item">
-              <label>Attendance:</label>
-              <div class="performance-bar">
-                <div class="performance-fill" [style.width.%]="selectedStudent.performance.attendance"></div>
-              </div>
-              <span>{{ selectedStudent.performance.attendance }}%</span>
-            </div>
-            <div class="performance-item">
-              <label>Tests:</label>
-              <div class="performance-bar">
-                <div class="performance-fill" [style.width.%]="selectedStudent.performance.tests"></div>
-              </div>
-              <span>{{ selectedStudent.performance.tests }}%</span>
-            </div>
-            <div class="performance-item">
-              <label>Assignments:</label>
-              <div class="performance-bar">
-                <div class="performance-fill" [style.width.%]="selectedStudent.performance.assignments"></div>
-              </div>
-              <span>{{ selectedStudent.performance.assignments }}%</span>
+              <span [class]="getStatusClass(selectedStudent.is_active)">
+                {{ selectedStudent.is_active ? 'Active' : 'Inactive' }}
+              </span>
             </div>
           </div>
         </div>
@@ -346,7 +236,7 @@
       <h2>Confirm Delete</h2>
     </div>
     <div class="modal-body">
-      <p>Are you sure you want to delete <strong>{{ studentToDelete?.name }}</strong>?</p>
+      <p>Are you sure you want to delete <strong>{{ studentToDelete?.student_id }}</strong>?</p>
       <p class="warning-text">This action cannot be undone.</p>
     </div>
     <div class="modal-footer">

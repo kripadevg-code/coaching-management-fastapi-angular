@@ -1,18 +1,14 @@
-from fastapi import FastAPI,  WebSocket, WebSocketDisconnect, HTTPException, Depends, status
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from motor.motor_asyncio import AsyncIOMotorClient
 from beanie import init_beanie
-from datetime import datetime, timedelta
 import json
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from pydantic import BaseModel
-from typing import Optional, List
-from jose import JWTError, jwt
-from passlib.context import CryptContext
-from bson import ObjectId
-import os
-from dotenv import load_dotenv
+from datetime import datetime
+import logging
+from config import settings
+from middleware.error_handler import global_exception_handler, http_exception_handler
+from utils.validators import validate_email, validate_phone
 
 # Import all models and routes
 from models.user import User
@@ -28,16 +24,16 @@ from websocket_manager import WebSocketManager
 # WebSocket manager instance
 websocket_manager = WebSocketManager()
 
-load_dotenv()
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize MongoDB
-    mongodb_url = os.getenv( "MONGODB_URL")
-    if not mongodb_url:
-        raise ValueError("MONGODB_URL environment variable is required")
+    logger.info("Starting application...")
     client = AsyncIOMotorClient(
-        mongodb_url,
+        settings.mongodb_url,
         serverSelectionTimeoutMS=30000,
         connectTimeoutMS=30000,
         socketTimeoutMS=30000,
@@ -50,8 +46,10 @@ async def lifespan(app: FastAPI):
                           StudentEnrollment, Teacher, Attendance, Exam,
                           ExamResult, FeeStructure, Invoice, Payment
                       ])
+    logger.info("Application started successfully")
     yield
     # Cleanup
+    logger.info("Shutting down application...")
     client.close()
 
 app = FastAPI(title="Coaching Management System",
@@ -60,19 +58,22 @@ app = FastAPI(title="Coaching Management System",
               lifespan=lifespan)
 
 # CORS middleware
-origins = [
-    "http://localhost:4200",
-    "http://0.0.0.0:4200",
-    "http://localhost",
-    "http://localhost:80"
-]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Error handlers
+app.add_exception_handler(Exception, global_exception_handler)
+app.add_exception_handler(HTTPException, http_exception_handler)
+
+# Health check endpoint
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy", "timestamp": datetime.utcnow()}
 
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])

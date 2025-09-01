@@ -1,55 +1,64 @@
 {
-  "hash": "72bd2822",
-  "configHash": "48ecc69c",
+  "hash": "1ea146e8",
+  "configHash": "ec98ab96",
   "lockfileHash": "8646a1d0",
-  "browserHash": "eca1028a",
+  "browserHash": "1da61667",
   "optimized": {
     "@angular/common": {
       "src": "../../../../../node_modules/@angular/common/fesm2022/common.mjs",
       "file": "@angular_common.js",
-      "fileHash": "c05acafe",
+      "fileHash": "4e2379a6",
+      "needsInterop": false
+    },
+    "@angular/common/http": {
+      "src": "../../../../../node_modules/@angular/common/fesm2022/http.mjs",
+      "file": "@angular_common_http.js",
+      "fileHash": "1f0feae0",
       "needsInterop": false
     },
     "@angular/core": {
       "src": "../../../../../node_modules/@angular/core/fesm2022/core.mjs",
       "file": "@angular_core.js",
-      "fileHash": "df1d5b87",
+      "fileHash": "c812c103",
       "needsInterop": false
     },
     "@angular/forms": {
       "src": "../../../../../node_modules/@angular/forms/fesm2022/forms.mjs",
       "file": "@angular_forms.js",
-      "fileHash": "4c99b6eb",
+      "fileHash": "8342a0df",
       "needsInterop": false
     },
     "@angular/platform-browser": {
       "src": "../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
       "file": "@angular_platform-browser.js",
-      "fileHash": "1cc2aa8e",
+      "fileHash": "df9febb2",
       "needsInterop": false
     },
     "@angular/router": {
       "src": "../../../../../node_modules/@angular/router/fesm2022/router.mjs",
       "file": "@angular_router.js",
-      "fileHash": "16e67b7a",
+      "fileHash": "550a9b7b",
       "needsInterop": false
     },
     "rxjs": {
       "src": "../../../../../node_modules/rxjs/dist/esm5/index.js",
       "file": "rxjs.js",
-      "fileHash": "8e806c93",
+      "fileHash": "1b1acea2",
       "needsInterop": false
     },
     "rxjs/operators": {
       "src": "../../../../../node_modules/rxjs/dist/esm5/operators/index.js",
       "file": "rxjs_operators.js",
-      "fileHash": "a3d0e522",
+      "fileHash": "8241c0bf",
       "needsInterop": false
     }
   },
   "chunks": {
-    "chunk-OAPYNY2Q": {
-      "file": "chunk-OAPYNY2Q.js"
+    "chunk-KZGS4DEZ": {
+      "file": "chunk-KZGS4DEZ.js"
+    },
+    "chunk-KAEX55JQ": {
+      "file": "chunk-KAEX55JQ.js"
     },
     "chunk-ZKUYKNOU": {
       "file": "chunk-ZKUYKNOU.js"
